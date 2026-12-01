@@ -21,7 +21,8 @@
         "php-http/guzzle7-adapter": "^1.1"
     },
     "require-dev": {
-        "omnipay/tests": "^4.1"
+        "omnipay/tests": "^4.2",
+        "phpunit/phpunit": "^11.5"
     },
     "autoload": {
         "psr-4": {
@@ -35,11 +36,6 @@
     },
     "scripts": {
         "test": "phpunit"
-    },
-    "config": {
-        "platform": {
-            "php": "8.1.0"
-        }
     },
     "extra": {
         "branch-alias": {

@@ -79,4 +79,48 @@ class ResponseTest extends TestCase
 
         $this->assertNull($response->getMessage());
     }
+
+    public function testProviderFailureIsNotReportedAsCancellation(): void
+    {
+        $response = new Response($this->request, [
+            'StatusCode' => '555',
+            'Error' => ['ErrMsg' => 'Payment declined'],
+        ]);
+
+        $this->assertFalse($response->isSuccessful());
+        $this->assertFalse($response->isPending());
+        $this->assertFalse($response->isCancelled());
+        $this->assertSame('Payment declined', $response->getMessage());
+    }
+
+    public function testSuccessfulStatusRequiresProviderConfirmation(): void
+    {
+        $request = $this->getMockBuilder(StatusRequest::class)
+            ->setConstructorArgs([$this->getHttpClient(), $this->getHttpRequest()])
+            ->onlyMethods(['sendJsonRequest'])
+            ->getMock();
+        $request->initialize(['transactionReference' => 'transaction-123']);
+        $request->expects($this->once())
+            ->method('sendJsonRequest')
+            ->with(
+                'https://gateway20.pelecard.biz/PaymentGW/ValidateByUniqueKey',
+                [
+                    'ConfirmationKey' => 'confirmation-123',
+                    'UniqueKey' => 'transaction-123',
+                    'TotalX100' => 2500,
+                ],
+            )
+            ->willReturn(1);
+        $response = new Response($request, [
+            'StatusCode' => '000',
+            'ResultData' => [
+                'ConfirmationKey' => 'confirmation-123',
+                'TransactionId' => 'transaction-123',
+                'DebitTotal' => 2500,
+            ],
+        ]);
+
+        $this->assertTrue($response->isSuccessful());
+        $this->assertFalse($response->isCancelled());
+    }
 }

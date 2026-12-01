@@ -40,10 +40,7 @@ class Response extends AbstractResponse
 
     public function isCancelled()
     {
-        if (isset($this->data['StatusCode']) && $this->data['StatusCode'] === '000') {
-            return false;
-        }
-        return true;
+        return false;
     }
 
     public function isPending()
