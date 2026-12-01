@@ -19,8 +19,12 @@ class AuthorizeRequest extends AbstractRequest
         $data['Total'] = $this->getAmountInteger();
         $data['Currency'] = $this->getCurrencyCode();
         $data['GoodURL'] = $this->getReturnUrl();
-        $data['ErrorURL'] = $this->getReturnUrl();
+        $data['ErrorURL'] = $this->getErrorUrl();
         $data['CancelURL'] = $this->getCancelUrl();
+        if ($this->getNotifyUrl()) {
+            $data['ServerSideGoodFeedbackURL'] = $this->getNotifyUrl();
+            $data['ServerSideErrorFeedbackURL'] = $this->getNotifyUrl();
+        }
         $data['CardHolderName'] = $this->getCard()->getName();
         $data['CustomerAddressField'] = implode(' ',[$this->getCard()->getAddress1(),$this->getCard()->getAddress2()]);
         $data['CustomerCityField'] = $this->getCard()->getCity();
@@ -57,6 +61,29 @@ class AuthorizeRequest extends AbstractRequest
     public function setReturnUrl($value)
     {
         return $this->setParameter('returnUrl', $value);
+    }
+
+    /**
+     * Get the refused-payment return URL.
+     *
+     * Fall back to the general return URL for backward compatibility.
+     *
+     * @return string
+     */
+    public function getErrorUrl()
+    {
+        return $this->getParameter('errorUrl') ?: $this->getReturnUrl();
+    }
+
+    /**
+     * Set the refused-payment return URL.
+     *
+     * @param string $value
+     * @return AuthorizeRequest
+     */
+    public function setErrorUrl($value)
+    {
+        return $this->setParameter('errorUrl', $value);
     }
 
     /**

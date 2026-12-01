@@ -26,7 +26,9 @@ class AuthorizeRequestTest extends TestCase
             'amount' => '12.34',
             'currency' => 'ILS',
             'returnUrl' => 'https://merchant.example/return',
+            'errorUrl' => 'https://merchant.example/error',
             'cancelUrl' => 'https://merchant.example/cancel',
+            'notifyUrl' => 'https://merchant.example/notify',
             'card' => new CreditCard(['firstName' => 'Test', 'lastName' => 'Customer']),
         ]);
     }
@@ -41,6 +43,37 @@ class AuthorizeRequestTest extends TestCase
         $this->assertSame('order-123', $data['UserKey']);
     }
 
+    public function testMapsBrowserAndServerFeedbackUrls(): void
+    {
+        $data = $this->request->getData();
+
+        $this->assertSame('https://merchant.example/return', $data['GoodURL']);
+        $this->assertSame('https://merchant.example/error', $data['ErrorURL']);
+        $this->assertSame('https://merchant.example/cancel', $data['CancelURL']);
+        $this->assertSame('https://merchant.example/notify', $data['ServerSideGoodFeedbackURL']);
+        $this->assertSame('https://merchant.example/notify', $data['ServerSideErrorFeedbackURL']);
+    }
+
+    public function testErrorUrlFallsBackToReturnUrl(): void
+    {
+        $this->request->setErrorUrl(null);
+
+        $this->assertSame(
+            'https://merchant.example/return',
+            $this->request->getData()['ErrorURL'],
+        );
+    }
+
+    public function testOmitsServerFeedbackUrlsWithoutNotifyUrl(): void
+    {
+        $this->request->setNotifyUrl(null);
+
+        $data = $this->request->getData();
+
+        $this->assertArrayNotHasKey('ServerSideGoodFeedbackURL', $data);
+        $this->assertArrayNotHasKey('ServerSideErrorFeedbackURL', $data);
+    }
+
     public function testLegacyNisCurrencyIsNormalized(): void
     {
         $this->request->setCurrency('nis');
@@ -49,21 +82,24 @@ class AuthorizeRequestTest extends TestCase
         $this->assertSame(1, $this->request->getCurrencyCode());
     }
 
-    public function testMapsUsdAndEurCurrencyCodes(): void
+    public function testMapsUsdEurAndGbpCurrencyCodes(): void
     {
         $this->request->setCurrency('USD');
         $this->assertSame(2, $this->request->getCurrencyCode());
 
         $this->request->setCurrency('EUR');
         $this->assertSame(978, $this->request->getCurrencyCode());
+
+        $this->request->setCurrency('GBP');
+        $this->assertSame(826, $this->request->getCurrencyCode());
     }
 
     public function testRejectsUnknownCurrency(): void
     {
-        $this->request->setCurrency('GBP');
+        $this->request->setCurrency('CAD');
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Unknown currency: GBP');
+        $this->expectExceptionMessage('Unknown currency: CAD');
 
         $this->request->getCurrencyCode();
     }

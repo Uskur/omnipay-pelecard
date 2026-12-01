@@ -40,6 +40,8 @@ class Response extends AbstractResponse
 
     public function isCancelled()
     {
+        // Customer cancellation is conveyed by the browser visiting CancelURL.
+        // A status response cannot distinguish it safely from other failures.
         return false;
     }
 

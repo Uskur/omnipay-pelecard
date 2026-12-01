@@ -19,6 +19,15 @@ hosted iframe payment flow for Omnipay 3 on PHP 8.1 and later.
 | `2.x` | `^8.1` | `^3.0` |
 | `1.x` | `>=5.3` | `~2.0` |
 
+## Reference documentation
+
+This driver is implemented against Pelecard's **Iframe/Redirect 2.0 Programmer
+Manual**, Version 2.0, dated June 2018 (English edition). The third-party manual
+is not redistributed with this repository. Pelecard's maintained
+[IFrame/Redirect 2.0 Quickstart](https://gateway20.pelecard.biz/ManualIframe)
+is the current online reference; review it and confirm provider changes before
+altering the integration contract.
+
 ## Install
 
 Via Composer
@@ -47,7 +56,9 @@ $response = $gateway->purchase([
     'currency' => 'ILS',
     'card' => $card,
     'returnUrl' => 'https://merchant.example/payments/return',
+    'errorUrl' => 'https://merchant.example/payments/error',
     'cancelUrl' => 'https://merchant.example/payments/cancel',
+    'notifyUrl' => 'https://merchant.example/payments/notify',
 ])->send();
 
 if ($response->isRedirect()) {
@@ -55,8 +66,8 @@ if ($response->isRedirect()) {
 }
 ```
 
-Supported currencies are `ILS`, `USD`, and `EUR`. The legacy `NIS` alias is
-accepted and normalized to `ILS`.
+Supported currencies are `ILS` (`1`), `USD` (`2`), `EUR` (`978`), and `GBP`
+(`826`). The legacy `NIS` alias is accepted and normalized to `ILS`.
 
 ### Test mode
 
@@ -92,6 +103,32 @@ $status = $gateway->status([
 Transaction references are recognized in Pelecard result data, callback
 parameters (`PelecardTransactionId` or `TransactionId`), hosted-payment URLs,
 and the originating request as a final fallback.
+
+Pelecard uses different field names for the two response surfaces. Browser
+landing parameters include `PelecardStatusCode` and `PelecardTransactionId`,
+whereas `GetTransaction` returns `StatusCode` with transaction fields nested in
+`ResultData`. A successful lookup is still verified using
+`ValidateByUniqueKey` before `isSuccessful()` returns true.
+
+The optional `notifyUrl` is sent to Pelecard as both
+`ServerSideGoodFeedbackURL` and `ServerSideErrorFeedbackURL`, so the same
+application endpoint receives successful and failed terminal feedback. The
+endpoint should use the returned transaction reference to fetch and validate
+the provider state before changing an order.
+
+### Cancellation
+
+Pelecard reports a customer cancellation by redirecting the browser to the
+configured `cancelUrl` (`CancelURL` in Pelecard's request). Handle that URL as a
+distinct return path and protect it against forged requests.
+
+Refused payments are redirected to `errorUrl` (`ErrorURL`). If `errorUrl` is
+not supplied, the driver uses `returnUrl` to preserve existing integrations.
+
+Status responses do not contain a reliable customer-cancelled state. Therefore,
+`Response::isCancelled()` does not treat a decline or another non-success
+status as cancellation. This distinction lets an application offer another
+payment attempt after a decline instead of destructively cancelling its order.
 
 For general usage instructions, see the main
 [Omnipay](https://github.com/thephpleague/omnipay) repository.

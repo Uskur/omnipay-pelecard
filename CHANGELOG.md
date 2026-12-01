@@ -2,6 +2,27 @@
 
 All notable changes to `uskur/omnipay-pelecard` will be documented in this file.
 
+## 2.0.2 - 2026-12-01
+
+### Added
+- Documented Pelecard's redirect-based customer cancellation semantics and
+  added regression coverage for return and cancellation URL mapping.
+- Added a distinct `errorUrl` for refused-payment browser returns while keeping
+  `returnUrl` as the backward-compatible fallback.
+- Added support for GBP payments using Pelecard currency code `826`.
+
+### Fixed
+- Restored PHP 8.1-compatible development dependency resolution so the test
+  suite can run across every supported PHP version.
+- Mapped Omnipay's `notifyUrl` to Pelecard's successful and failed server-side
+  feedback URLs.
+
+## 2.0.1 - 2026-12-01
+
+### Fixed
+- Reported provider declines as failed payments instead of customer
+  cancellations, keeping declined orders available for another payment attempt.
+
 ## 2.0.0 - 2026-10-09
 
 ### Added

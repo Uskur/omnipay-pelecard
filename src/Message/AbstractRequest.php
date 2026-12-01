@@ -187,6 +187,9 @@ abstract class AbstractRequest extends BaseAbstractRequest
         if ($value === 'EUR') {
             return 978;
         }
+        if ($value === 'GBP') {
+            return 826;
+        }
         throw new RuntimeException(sprintf('Unknown currency: %s', $value));
     }
 
