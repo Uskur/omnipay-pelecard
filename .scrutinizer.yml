@@ -1,2 +1,7 @@
 build:
   image: default-bionic
+  nodes:
+    analysis:
+      dependencies:
+        after:
+          - composer require --dev --no-interaction 'squizlabs/php_codesniffer:^3.13.6'
