@@ -1,6 +1,9 @@
 <?php
+declare(strict_types=1);
+
 namespace Omnipay\Pelecard\Message;
 
+use Exception;
 use Omnipay\Common\Message\AbstractResponse;
 use Omnipay\Common\Message\RequestInterface;
 use RuntimeException;
@@ -10,23 +13,29 @@ use RuntimeException;
  */
 class Response extends AbstractResponse
 {
-
+    /**
+     * @inheritDoc
+     */
     public function __construct(RequestInterface $request, $data)
     {
         $this->request = $request;
         $this->data = $data;
     }
 
+    /**
+     * @inheritDoc
+     */
     public function isSuccessful()
     {
         if (isset($this->data['StatusCode']) && $this->data['StatusCode'] === '000') {
             // do confirmation as suggested by the api documentation ValidateByUniqueKey.
             $url = 'https://gateway20.pelecard.biz/PaymentGW/ValidateByUniqueKey';
-            //The parameter name in the confirmation JSON is UniqueKey because in case there is no UserKey (was not sent in the initial JSON) you can perform confirmation using TransactionId instead.
+            // Confirmation uses TransactionId as the UniqueKey when the original request has no UserKey.
+            $uniqueKey = $this->request->getTransactionId() ?: $this->data['ResultData']['TransactionId'];
             $request = [
-                "ConfirmationKey" => $this->data['ResultData']['ConfirmationKey'],
-                "UniqueKey" => $this->request->getTransactionId() ? $this->request->getTransactionId() : $this->data['ResultData']['TransactionId'],
-                "TotalX100" => $this->data['ResultData']['DebitTotal']
+                'ConfirmationKey' => $this->data['ResultData']['ConfirmationKey'],
+                'UniqueKey' => $uniqueKey,
+                'TotalX100' => $this->data['ResultData']['DebitTotal'],
             ];
             if (!method_exists($this->request, 'sendJsonRequest')) {
                 throw new RuntimeException('Pelecard request object does not support JSON requests.');
@@ -38,6 +47,9 @@ class Response extends AbstractResponse
         return false;
     }
 
+    /**
+     * @inheritDoc
+     */
     public function isCancelled()
     {
         // Customer cancellation is conveyed by the browser visiting CancelURL.
@@ -45,11 +57,17 @@ class Response extends AbstractResponse
         return false;
     }
 
+    /**
+     * @inheritDoc
+     */
     public function isPending()
     {
         return false;
     }
 
+    /**
+     * @inheritDoc
+     */
     public function getTransactionReference()
     {
         if (!empty($this->data['ResultData']['TransactionId'])) {
@@ -73,9 +91,12 @@ class Response extends AbstractResponse
         if (!empty($this->request->getTransactionReference())) {
             return $this->request->getTransactionReference();
         }
-        throw new \Exception('Unable to parse query to extract transaction reference.');
+        throw new Exception('Unable to parse query to extract transaction reference.');
     }
 
+    /**
+     * @inheritDoc
+     */
     public function getRedirectUrl()
     {
         if (isset($this->data['URL'])) {
@@ -83,16 +104,33 @@ class Response extends AbstractResponse
         }
     }
 
+    /**
+     * @inheritDoc
+     */
     public function isRedirect()
     {
         if (isset($this->data['URL']) && ! empty($this->data['URL'])) {
             return true;
         }
+
         return false;
     }
 
+    /**
+     * @inheritDoc
+     */
     public function getMessage()
     {
         return $this->data['Error']['ErrMsg'] ?? null;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getCode(): ?string
+    {
+        $code = $this->data['StatusCode'] ?? $this->data['Error']['ErrCode'] ?? null;
+
+        return is_string($code) || is_int($code) ? (string)$code : null;
     }
 }

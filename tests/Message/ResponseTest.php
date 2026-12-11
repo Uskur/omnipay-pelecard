@@ -91,6 +91,14 @@ class ResponseTest extends TestCase
         $this->assertFalse($response->isPending());
         $this->assertFalse($response->isCancelled());
         $this->assertSame('Payment declined', $response->getMessage());
+        $this->assertSame('555', $response->getCode());
+    }
+
+    public function testCheckoutInitErrorExposesProviderCode(): void
+    {
+        $response = new Response($this->request, ['Error' => ['ErrCode' => '990']]);
+
+        $this->assertSame('990', $response->getCode());
     }
 
     public function testSuccessfulStatusRequiresProviderConfirmation(): void
