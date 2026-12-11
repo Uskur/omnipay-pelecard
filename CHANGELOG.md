@@ -2,6 +2,14 @@
 
 All notable changes to `uskur/omnipay-pelecard` will be documented in this file.
 
+## 2.0.3 - 2026-12-11
+
+### Fixed
+- Exposed Pelecard API status and error codes through Omnipay's `getCode()` so
+  checkout failures can be diagnosed from gateway responses.
+- Restored Scrutinizer builds with the Bionic image and the project's locked
+  PHP_CodeSniffer version.
+
 ## 2.0.2 - 2026-12-01
 
 ### Added
