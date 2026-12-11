@@ -3,6 +3,7 @@ namespace Omnipay\Pelecard\Message;
 
 use Omnipay\Common\Exception\InvalidRequestException;
 use RuntimeException;
+
 /**
  * Authorize Request
  *
@@ -26,7 +27,10 @@ class AuthorizeRequest extends AbstractRequest
             $data['ServerSideErrorFeedbackURL'] = $this->getNotifyUrl();
         }
         $data['CardHolderName'] = $this->getCard()->getName();
-        $data['CustomerAddressField'] = implode(' ',[$this->getCard()->getAddress1(),$this->getCard()->getAddress2()]);
+        $data['CustomerAddressField'] = implode(' ', [
+            $this->getCard()->getAddress1(),
+            $this->getCard()->getAddress2(),
+        ]);
         $data['CustomerCityField'] = $this->getCard()->getCity();
         $data['CustomerIndexField'] = $this->getCard()->getPostcode();
         $data['CustomerCountryField'] = $this->getCard()->getCountry();

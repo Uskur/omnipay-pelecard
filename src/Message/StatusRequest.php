@@ -1,5 +1,6 @@
 <?php
 namespace Omnipay\Pelecard\Message;
+
 /**
  * Status Request
  *
@@ -16,5 +17,4 @@ class StatusRequest extends AbstractRequest
         $data['TransactionId'] = $this->getTransactionReference();
         return $data;
     }
-
 }

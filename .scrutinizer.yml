@@ -5,3 +5,12 @@ build:
       dependencies:
         override:
           - composer install --no-interaction --no-progress
+      tests:
+        override:
+          - php-scrutinizer-run
+          - command: >-
+              vendor/bin/phpcs --standard=PSR2 --report=checkstyle
+              --report-file=phpcs-checkstyle.xml src tests
+            analysis:
+              file: phpcs-checkstyle.xml
+              format: general-checkstyle
